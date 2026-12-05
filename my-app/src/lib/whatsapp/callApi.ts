@@ -1,11 +1,11 @@
-const token: string = "EAAfYbCJ0OjcBTCDNQ6AUHPPb8V5RUpZBYglk2KT3azyDzlnK9HuerAq4ZAk6bCHkJdm0u6CyxcYuXia3PPSXZC0HJJbUgKkpSY5fIa6LJw8l7HOpFOYegmz8aPbxJ8tcrRRQxVpKoyFVZAZBZCB3pZBA6xuFkFMeAzqj4ZBWAzlK6eZAauUKxuprFLpo6LuLoQvnZAXPrYnI2scGg38PxdoCHOaUnVrZBBH9ePviIYrV22TGWsqqKxRIAKUCURj5Ll3T3y8Q4Abu1SCZAbktlorEwo0ychC4XNyE2UoaHbwB"
+const token: string = "EAAfYbCJ0OjcBTCMh5h8tjPCzXX0NnoZAu77ZCwkTk1DDA3gsfaktvg4efNIINADv1uCPpPx8EViylFF0M4ZADCp2aVeHlavPBerweMXRSJnASWQlsWAZBQAtErzBkgaBtOyAvNRtmzM1i0balZBfF5GgS0qFuGvgAbtMUYcLZAbYnRa1HoaWWZASGz80ZCmrl1ynYYOu0QcrlnyoDP1NiHg8oKt3QbNKyusYN96ar2hXjmM6ybZAlv712wH8Fi4JM63kMWargHvdXhpZCIQGVZCxYh0OtW9zhHVPIS5RPuQ"
 const API_VERSION = "v25.0"
 const PHONE_NUMBER_ID = "1459244073938944" // "Identificador del número de teléfono" en Meta
 
 const URL = `https://graph.facebook.com/${API_VERSION}/${PHONE_NUMBER_ID}/messages`
 
 // Función base: manda cualquier mensaje a Meta y devuelve la respuesta.
-const sendToWhatsApp = async (body: object) => {
+export const sendToWhatsApp = async (body: object) => {
     try {
         const response = await fetch(URL, {
             method: "POST",
@@ -60,4 +60,34 @@ export const sendTemplate = (to: string, name = "hello_world", language = "en_US
 
 
 export const callWa = () => sendTemplate("573159134287")
+
+
+// ── LISTAS (el botón "Opciones" que abre una ventana con filas) ──
+
+// Una lista: el texto del mensaje, el texto del botón y las filas.
+// Límites de WhatsApp: máximo 10 filas, título de fila 24 caracteres,
+// descripción 72 y texto del botón 20.
+export interface Lista {
+    body: string
+    button: string
+    rows: { id: string; title: string; description?: string }[]
+}
+
+// Lo que puede devolver el bot: un texto normal o una lista.
+export type Respuesta = string | Lista
+
+// Envía una lista. Cuando la persona elige una fila, al webhook llega su "id".
+export const sendList = (to: string, lista: Lista) =>
+    sendToWhatsApp({
+        to,
+        type: "interactive",
+        interactive: {
+            type: "list",
+            body: { text: lista.body },
+            action: {
+                button: lista.button,
+                sections: [{ rows: lista.rows }],
+            },
+        },
+    })
 

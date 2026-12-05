@@ -1,6 +1,7 @@
 
 
-import { sendText } from "../../backend/callApi"
+import { sendText, sendList } from "../../../lib/whatsapp/callApi"
+import { handleMessage } from "@/lib/whatsapp/handler"
 
 // Palabra inventada por ti. Debe ser IGUAL a la que pongas en Meta como "Token de verificación".
 const VERIFY_TOKEN = "mi_token_de_prueba"
@@ -44,14 +45,28 @@ export async function POST(request: Request) {
         const from: string = message.from // número de quien escribe
         const name: string = value?.contacts?.[0]?.profile?.name ?? "amigo"
 
+        // Lo que eligió o escribió la persona:
+        //  - si ESCRIBIÓ un texto → el texto
+        //  - si TOCÓ una fila de una lista → el "id" de esa fila ("1", "2"...)
+        let text: string | undefined
         if (message.type === "text") {
-            const text: string = message.text.body
+            text = message.text.body
+        } else if (message.type === "interactive") {
+            text = message.interactive?.list_reply?.id
+        }
+
+        if (text) {
             console.log(`💬 ${name} (${from}) dice: ${text}`)
 
-            // PASO 1 → 2: le pasamos el mensaje al bot y él decide qué responder
-                await sendText(from, `Hola ${name} 👋, recibí tu mensaje: "${text}"`)
+            // Le pasamos el mensaje al bot y él decide qué responder
+            const answer = await handleMessage(from, text)
 
-            // PASO 8: enviamos por WhatsApp lo que el bot devolvir
+            // Si el bot devolvió texto → sendText. Si devolvió una lista → sendList
+            if (typeof answer === "string") {
+                await sendText(from, answer)
+            } else {
+                await sendList(from, answer)
+            }
         } else {
             console.log(`📎 ${name} envió un mensaje de tipo ${message.type}`)
             await sendText(from, 
